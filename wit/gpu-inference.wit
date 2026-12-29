@@ -1,0 +1,83 @@
+package calcit:gpu@0.1.0;
+
+/// Typed host-side GPU inference, embedding, and raw tensor execution contract.
+/// Intended to be implemented by a Wasmtime host (backed by wasi-nn, wgpu, CUDA,
+/// Metal, Candle, or llama.cpp) and imported from Calcit via `defwasm-import`.
+interface inference {
+  enum device-kind {
+    cpu,
+    metal,
+    cuda,
+    vulkan,
+    webgpu,
+  }
+
+  enum tensor-dtype {
+    float16,
+    float32,
+    bfloat16,
+    int8,
+    uint8,
+  }
+
+  record device-info {
+    name: string,
+    kind: device-kind,
+    memory-mb: u32,
+  }
+
+  record generation-config {
+    model: string,
+    max-tokens: u32,
+    temperature: f32,
+    top-p: f32,
+  }
+
+  record generation-response {
+    text: string,
+    prompt-tokens: u32,
+    completion-tokens: u32,
+    latency-ms: u32,
+  }
+
+  record embedding-request {
+    model: string,
+    inputs: list<string>,
+    normalize: bool,
+  }
+
+  record embedding-vector {
+    values: list<f32>,
+  }
+
+  record tensor-spec {
+    shape: list<u32>,
+    dtype: tensor-dtype,
+    data: list<u8>,
+  }
+
+  variant gpu-error {
+    device-unavailable(string),
+    model-not-found(string),
+    invalid-tensor(string),
+    out-of-memory(string),
+    timeout(u32),
+    backend(string),
+  }
+
+  /// Enumerate GPU / accelerator devices exposed by the host runtime.
+  list-devices: func() -> list<device-info>;
+
+  /// Run bounded text generation on a host-managed GPU model.
+  generate: func(prompt: string, config: generation-config) -> result<generation-response, gpu-error>;
+
+  /// Compute dense vector embeddings for a batch of input strings.
+  embed: func(req: embedding-request) -> result<list<embedding-vector>, gpu-error>;
+
+  /// Execute a single typed tensor forward pass on the named model.
+  run-tensor: func(model: string, input: tensor-spec) -> result<tensor-spec, gpu-error>;
+}
+
+world gpu-worker {
+  import inference;
+}

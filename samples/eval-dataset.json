@@ -1,0 +1,38 @@
+[
+  {
+    "id": "math-add-01",
+    "category": "arithmetic",
+    "prompt": "What is 19 + 23? Reply with just the number.",
+    "expected": "42",
+    "actual": "42",
+    "mode": "exact",
+    "max_chars": 16
+  },
+  {
+    "id": "code-calcit-02",
+    "category": "calcit",
+    "prompt": "Mention the nominal JSON ADT in Calcit.",
+    "expected": "JsonValue",
+    "actual": "Calcit uses closed nominal JsonValue with json:parse.",
+    "mode": "contains",
+    "max_chars": 120
+  },
+  {
+    "id": "json-format-03",
+    "category": "structured",
+    "prompt": "Return a JSON object with status ok.",
+    "expected": "ok",
+    "actual": "{\"status\":\"ok\",\"tokens\":12}",
+    "mode": "json-contains",
+    "max_chars": 80
+  },
+  {
+    "id": "concise-fail-04",
+    "category": "conciseness",
+    "prompt": "Summarize WASI in under 20 chars.",
+    "expected": "WASI",
+    "actual": "WASI is a modular system interface for WebAssembly runtimes.",
+    "mode": "contains",
+    "max_chars": 20
+  }
+]

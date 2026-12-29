@@ -1,0 +1,6 @@
+.calcit/
+build/
+js-out/
+dist/
+*.cwasm
+.DS_Store

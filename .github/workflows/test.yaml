@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Calcit
+        uses: calcit-lang/setup-calcit@v1.7.0
+        with:
+          caps-version: "0.3.2"
+
+      - name: Format check
+        run: |
+          calcit calcit.cirru edit format
+          git diff --exit-code calcit.cirru
+
+      - name: Type check all entries
+        run: |
+          calcit calcit.cirru --entry tool-sandbox --check-only --all-defs --include-tests
+          calcit calcit.cirru --entry eval-runner --check-only --all-defs --include-tests
+          calcit calcit.cirru --entry sse-proxy --check-only --all-defs --include-tests
+
+      - name: Strict workflow verification
+        run: calcit calcit.cirru fix --workflow strict --verify --format json
+
+      - name: Zero weak-types debt check
+        run: |
+          out="$(calcit calcit.cirru analyze weak-types --summary-only --format json)"
+          echo "$out"
+          node -e '
+            const data = JSON.parse(process.argv[1]);
+            const summary = data.summary || data;
+            const hits = summary.hits ?? 0;
+            const hygiene = (summary.hygiene && summary.hygiene.total) ?? 0;
+            if (hits !== 0 || hygiene !== 0) {
+              console.error(`Expected hits=0 and hygiene.total=0, got hits=${hits}, hygiene.total=${hygiene}`);
+              process.exit(1);
+            }
+          ' "$out"
+
+      - name: Run definition tests
+        run: |
+          calcit calcit.cirru test --entry tool-sandbox --require-match --summary-only
+          calcit calcit.cirru test --entry eval-runner --require-match --summary-only
+          calcit calcit.cirru test --entry sse-proxy --require-match --summary-only
+
+      - name: Build WASI targets
+        run: |
+          mkdir -p build
+          calcit wasi --entry tool-sandbox --boundary native --output build/tool-sandbox.wasm calcit.cirru
+          calcit wasi --entry eval-runner --boundary native --output build/eval-runner.wasm calcit.cirru
+          calcit wasi --entry sse-proxy --world http --output build/sse-proxy.wasm calcit.cirru
+          ls -lh build/*.wasm
