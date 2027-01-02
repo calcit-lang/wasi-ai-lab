@@ -14,6 +14,8 @@ jobs:
       - name: Setup Calcit
         uses: calcit-lang/setup-calcit@v1.7.0
         with:
+          tools: calcit,caps
+          deps-file: deps.cirru
           caps-version: "0.3.2"
 
       - name: Format check
